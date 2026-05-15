@@ -1,9 +1,8 @@
-// Scripted run for the NDA review agent — ported from the design's
-// run-data.js. Each event has a `kind` that fans out to one or more
-// pillar streams. The orchestrator in app/page.tsx just plays this back.
+// Scripted run for the Trip Planner agent.
+// Each event has a `kind` that fans out to one or more pillar streams.
+// The orchestrator in app/page.tsx plays this back with timing + typewriter.
 
 export type Severity = "block" | "soft";
-export type Party = "Both" | "Acme" | "Northstar";
 
 export interface Attachment {
   name: string;
@@ -74,20 +73,38 @@ export interface Stat {
   value: string;
 }
 
-export interface RedlineItem {
-  id: string;
-  clause: string;
-  severity: Severity;
-  before: string;
-  after: string;
-  reason: string;
+export interface ItineraryBlock {
+  time: string; // "Morning" / "Afternoon" / "Evening" / specific time
+  title: string;
+  note?: string;
+  /** Optional deep link to a booking site or info page. */
+  booking_url?: string;
 }
 
-export interface Obligation {
-  party: Party;
-  text: string;
-  clause: string;
-  due: string;
+export interface ItineraryDay {
+  day: number;
+  date: string; // "Sun · Mar 22"
+  title: string;
+  blocks: ItineraryBlock[];
+}
+
+export interface BookingItem {
+  id: string;
+  category: "Flights" | "Lodging" | "Activity" | "Restaurant" | "Transit";
+  title: string;
+  price: number;
+  currency: string;
+  provider: string;
+  booking_url: string;
+  /** Price is an estimate — final price comes from the booking site. */
+  estimate: boolean;
+}
+
+export interface BudgetItem {
+  category: string;
+  item: string;
+  amount: number;
+  currency: string;
 }
 
 export interface Citation {
@@ -104,8 +121,9 @@ export interface Outcome {
     stats: Stat[];
     narrative: string;
   };
-  redline: RedlineItem[];
-  obligations: Obligation[];
+  itinerary: ItineraryDay[];
+  bookings: BookingItem[];
+  budget: BudgetItem[];
   citations: Citation[];
 }
 
@@ -118,266 +136,476 @@ export interface RunScript {
 export const RUN_SCRIPT: RunScript = {
   intent: {
     user: "Mike Garcia",
-    org: "Acme Legal",
+    org: "Acme Travel",
     prompt:
-      "Review the attached NDA from Northstar Robotics against our standard playbook. Flag any deviations, generate a redline, and surface obligations.",
+      "Plan a 5-night trip to Tokyo in late March for two people. Budget around $5,500 total. We want to focus on food and culture, see the cherry blossoms, and avoid super-touristy stuff.",
     attachments: [
-      { name: "Northstar_MutualNDA_v3.pdf", size: "284 KB", pages: 7 },
-      { name: "Acme_NDA_Playbook_v12.md", size: "41 KB", pages: null },
+      { name: "travel_preferences.md", size: "8 KB", pages: null },
     ],
     submittedAt: "10:42 AM",
   },
 
   events: [
-    // ── Step 1: read the document ─────────────────────────────────────────
+    // ── Step 1: orient ───────────────────────────────────────────────────
     {
       kind: "deliberate",
       step: 1,
-      text: "Loading the contract and playbook. Need the full text and the controlling playbook clauses before I can compare.",
+      text: "Got it — 5 nights in Tokyo for two, late March, around $5,500, food and culture focused. Let me orient on Tokyo first: best neighborhoods, what's on, and what cherry blossom timing looks like for these dates.",
     },
     {
       kind: "tool",
       id: "t1",
-      name: "read_document",
-      args: { path: "Northstar_MutualNDA_v3.pdf" },
+      name: "destination_brief",
+      args: { destination: "Tokyo, Japan" },
       status: "pending",
     },
     {
       kind: "tool-update",
       id: "t1",
       status: "done",
-      duration: 420,
-      result: "7 pages, 14 clauses extracted",
-    },
-    {
-      kind: "tool",
-      id: "t2",
-      name: "load_playbook",
-      args: { playbook: "Acme_NDA_Playbook_v12.md" },
-      status: "pending",
-    },
-    {
-      kind: "tool-update",
-      id: "t2",
-      status: "done",
-      duration: 110,
-      result: "26 rules loaded",
+      duration: 380,
+      result: "12 neighborhoods · peak bloom Mar 24–Apr 2",
     },
 
-    // ── Step 2: extract & classify clauses ────────────────────────────────
+    // ── Step 2: flights ──────────────────────────────────────────────────
     {
       kind: "deliberate",
       step: 2,
-      text: "Now I'll classify each clause so I can map them onto playbook rules. The categories that matter most for an NDA are term, scope, governing law, and remedies.",
+      text: "Now flights. I'll surface direct and one-stop options so we can see the tradeoff — travel time vs. price.",
     },
     {
       kind: "tool",
-      id: "t3",
-      name: "extract_clauses",
-      args: { document: "Northstar_MutualNDA_v3.pdf", taxonomy: "nda_v2" },
+      id: "t2",
+      name: "search_flights",
+      args: {
+        origin: "SFO",
+        destination: "HND",
+        dates: "2026-03-22/2026-03-27",
+        passengers: 2,
+        cabin: "economy",
+      },
       status: "pending",
     },
     {
       kind: "tool-update",
-      id: "t3",
+      id: "t2",
       status: "done",
-      duration: 1240,
-      result: "14 clauses → 9 categories",
+      duration: 940,
+      result: "3 options: direct $1,400/pp · 1-stop $1,020/pp · 2-stop $880/pp",
     },
 
-    // ── Step 3: compare against playbook ──────────────────────────────────
+    // ── Step 3: lodging ──────────────────────────────────────────────────
     {
       kind: "deliberate",
       step: 3,
-      text: "Comparing each clause to the playbook. I'm looking for hard deviations (block) versus soft deviations (flag).",
+      text: "Lodging next. For first-timers leaning food + culture, I'm comparing Shibuya (energy + transit), Shinjuku (similar but bigger), and Yanaka (quieter, more character). I'll look at mid-range options in all three.",
     },
     {
       kind: "tool",
-      id: "t4",
-      name: "compare_with_playbook",
-      args: { strictness: "standard" },
+      id: "t3",
+      name: "search_lodging",
+      args: {
+        destination: "Tokyo",
+        neighborhoods: ["Shibuya", "Shinjuku", "Yanaka"],
+        nights: 5,
+        guests: 2,
+      },
       status: "pending",
     },
     {
       kind: "tool-update",
-      id: "t4",
+      id: "t3",
       status: "done",
-      duration: 880,
-      result: "3 deviations: 1 hard, 2 soft",
+      duration: 1280,
+      result: "8 candidates across 3 neighborhoods",
     },
 
-    // ── Step 4: human checkpoint on the hard deviation ────────────────────
+    // ── Step 4: discover cherry-blossom premium → checkpoint ─────────────
     {
       kind: "deliberate",
       step: 4,
-      text: "Found a hard deviation: the term clause is 5 years; our playbook caps at 3. This is a block-level rule so I need to confirm before continuing.",
+      text: "Important catch: your dates (Mar 22–27) overlap with the cherry blossom peak. Hotel rates run about 60% higher than the weeks immediately before or after. That's a real tradeoff so I should surface it before I lock anything in.",
     },
     {
       kind: "checkpoint",
       id: "c1",
       variant: "approval",
-      title: "Term length exceeds playbook limit",
-      body: "Clause 8 sets the confidentiality term at **5 years**. The Acme NDA Playbook v12 caps NDA terms at **3 years** for non-strategic counterparties. Northstar Robotics is classified as Tier 3 (non-strategic).",
+      title: "Cherry blossom premium on your dates",
+      body: "Your dates (**Mar 22–27**) fall during the peak cherry blossom window. Tokyo hotels run **~60% higher** than the weeks immediately before or after. A mid-range hotel in Shibuya is around **$260/night** during peak (≈$1,300 for 5 nights). Shift the trip by one week and the same hotel drops to around **$160/night** (≈$800 for 5 nights), but you'd miss peak bloom.",
       options: [
-        { id: "negotiate", label: "Negotiate down to 3 years", primary: true },
-        { id: "accept", label: "Accept the 5-year term" },
+        { id: "pay_premium", label: "Pay the premium for peak bloom", primary: true },
+        { id: "shift_dates", label: "Shift dates by one week to save" },
       ],
-      meta: { rule: "PB-NDA-08", severity: "block" },
+      meta: { rule: "cherry-blossom-window", severity: "block" },
     },
-    { kind: "checkpoint-resolve", id: "c1", choice: "negotiate" },
+    { kind: "checkpoint-resolve", id: "c1", choice: "pay_premium" },
 
-    // ── Step 5: search obligations ────────────────────────────────────────
+    // ── Step 5: attractions ──────────────────────────────────────────────
     {
       kind: "deliberate",
       step: 5,
-      text: "Decision logged. Now extracting obligations so the business team has a clean list of what we're committing to.",
+      text: "Decision logged — peak bloom it is. Now I'll pick attractions matching food + culture, grouped by neighborhood so each day has good geographic flow without ping-ponging across the city.",
+    },
+    {
+      kind: "tool",
+      id: "t4",
+      name: "places_search",
+      args: {
+        destination: "Tokyo",
+        categories: ["temple", "garden", "museum", "market", "restaurant"],
+        limit: 30,
+      },
+      status: "pending",
+    },
+    {
+      kind: "tool-update",
+      id: "t4",
+      status: "done",
+      duration: 1100,
+      result: "26 candidates across 5 categories",
     },
     {
       kind: "tool",
       id: "t5",
-      name: "extract_obligations",
-      args: { parties: ["Acme", "Northstar"] },
+      name: "cluster_by_geography",
+      args: { places: 26, max_radius_km: 3 },
       status: "pending",
     },
     {
       kind: "tool-update",
       id: "t5",
       status: "done",
-      duration: 540,
-      result: "8 obligations (5 mutual, 3 Acme-only)",
+      duration: 240,
+      result: "5 clusters: Asakusa · Shibuya/Harajuku · Roppongi · Ueno/Yanaka · Tsukiji",
     },
 
-    // ── Step 6: generate redline ──────────────────────────────────────────
+    // ── Step 6: compose itinerary ────────────────────────────────────────
     {
       kind: "deliberate",
       step: 6,
-      text: "Drafting the redline. Suggested edits will track the playbook's language for each flagged clause.",
+      text: "Composing day-by-day. Route each day around one cluster, mix temple/garden in the morning with food at lunch and one cultural anchor in the afternoon. Cherry blossom spots get prime slots — Meguro River and Ueno Park.",
     },
     {
       kind: "tool",
       id: "t6",
-      name: "generate_redline",
-      args: { format: "docx", policy: "playbook_v12" },
+      name: "optimize_day_route",
+      args: { days: 5, clusters: 5 },
       status: "pending",
     },
     {
       kind: "tool-update",
       id: "t6",
       status: "done",
-      duration: 1980,
-      result: "redline.docx (3 edits)",
+      duration: 580,
+      result: "5 days · 12 activities · 3 meals/day suggested",
     },
 
-    // ── Step 7: assemble the outcome ──────────────────────────────────────
+    // ── Step 7: budget ───────────────────────────────────────────────────
     {
       kind: "deliberate",
       step: 7,
-      text: "Assembling the deliverable: redline doc, obligations table, and a short summary of what changed and why.",
+      text: "Budget check. Flights, hotel (with the cherry blossom premium), food, activities, transit, plus a small buffer for incidentals. Let me total against the $5,500 target.",
+    },
+    {
+      kind: "tool",
+      id: "t7",
+      name: "compute_budget",
+      args: { components: 6, currency: "USD" },
+      status: "pending",
+    },
+    {
+      kind: "tool-update",
+      id: "t7",
+      status: "done",
+      duration: 320,
+      result: "$5,200 total — $300 under budget",
+    },
+
+    // ── Step 8: assemble ─────────────────────────────────────────────────
+    {
+      kind: "deliberate",
+      step: 8,
+      text: "All set. Assembling the deliverable: day-by-day itinerary, booking checklist with deep links, budget breakdown, and a short Q&A. You'll book directly on Skyscanner and Booking.com — I'm just handing you the search URLs pre-filled with the right dates.",
     },
     { kind: "outcome-ready" },
   ],
 
   outcome: {
     summary: {
-      title: "NDA Review — Northstar Robotics",
-      subtitle: "Mutual NDA · 7 pages · reviewed against Playbook v12",
-      verdict: "Ready to send back with 3 edits",
+      title: "Tokyo Cherry Blossom Trip",
+      subtitle: "5 nights · 2 travelers · Mar 22–27, 2026",
+      verdict: "Ready to book — itinerary fits your $5,500 budget with $300 to spare.",
       stats: [
-        { label: "Clauses", value: "14" },
-        { label: "Deviations", value: "3" },
-        { label: "Obligations", value: "8" },
-        { label: "Edits", value: "3" },
+        { label: "Nights", value: "5" },
+        { label: "Activities", value: "12" },
+        { label: "Est. budget", value: "$5,200" },
+        { label: "Bookings", value: "6" },
       ],
       narrative:
-        "The agreement is largely standard. One block-level deviation (term length) was flagged and resolved by negotiating down to 3 years. Two soft deviations on governing law and injunctive relief were redlined to match Acme's preferred language.",
+        "Five days centered on cherry blossom season (peak bloom Mar 24–Apr 2), with mornings at temples and gardens, afternoons at museums or markets, and evenings reserved for great food. A central hotel in Shibuya gives you transit access without paying for absolute peak rates. Direct flights are worth the premium for a 5-night trip — they save you the better part of a day on each end.",
     },
-    redline: [
+
+    itinerary: [
       {
-        id: "r1",
-        clause: "Clause 8 — Term",
-        severity: "block",
-        before:
-          "This Agreement shall remain in effect for a period of five (5) years from the Effective Date.",
-        after:
-          "This Agreement shall remain in effect for a period of three (3) years from the Effective Date.",
-        reason: "Playbook PB-NDA-08 caps NDA term at 3 years for Tier 3 counterparties.",
+        day: 1,
+        date: "Sun · Mar 22",
+        title: "Arrival + Shibuya orientation",
+        blocks: [
+          {
+            time: "Afternoon",
+            title: "Arrive Haneda · check in to Shibuya hotel",
+            note: "Direct from SFO, ~11h. Pick up Suica card at the airport.",
+          },
+          {
+            time: "Evening",
+            title: "Walk Shibuya Crossing + dinner at Uobei",
+            note: "Conveyor-belt sushi, ~$15pp. Low-key first night.",
+            booking_url:
+              "https://www.google.com/maps/search/?api=1&query=Uobei+Shibuya",
+          },
+        ],
       },
       {
-        id: "r2",
-        clause: "Clause 12 — Governing Law",
-        severity: "soft",
-        before:
-          "This Agreement shall be governed by the laws of the State of California.",
-        after:
-          "This Agreement shall be governed by the laws of the State of Delaware.",
-        reason: "Playbook PB-NDA-12 prefers Delaware as governing law.",
+        day: 2,
+        date: "Mon · Mar 23",
+        title: "Asakusa + Ueno cherry blossoms",
+        blocks: [
+          {
+            time: "Morning",
+            title: "Senso-ji Temple at opening",
+            note: "Beat the crowds — get there by 8am.",
+            booking_url:
+              "https://www.google.com/maps/search/?api=1&query=Senso-ji+Temple+Tokyo",
+          },
+          {
+            time: "Lunch",
+            title: "Sometaro (okonomiyaki)",
+            note: "Classic Asakusa spot, you cook at the table.",
+          },
+          {
+            time: "Afternoon",
+            title: "Ueno Park hanami",
+            note: "Peak cherry blossom — bring a small picnic blanket.",
+          },
+          {
+            time: "Evening",
+            title: "Yanaka Ginza shopping street + dinner",
+            note: "Old-Tokyo feel, less touristy than Asakusa.",
+          },
+        ],
       },
       {
-        id: "r3",
-        clause: "Clause 14 — Remedies",
-        severity: "soft",
-        before:
-          "The parties agree that monetary damages shall be the sole remedy for any breach.",
-        after:
-          "The parties agree that the non-breaching party shall be entitled to seek injunctive relief in addition to any other available remedies.",
-        reason: "Playbook PB-NDA-14 requires injunctive relief language.",
+        day: 3,
+        date: "Tue · Mar 24",
+        title: "Shibuya + Harajuku + Meguro River",
+        blocks: [
+          {
+            time: "Morning",
+            title: "Meiji Shrine + Yoyogi Park",
+            note: "Quiet forest walk, then people-watch in Yoyogi.",
+            booking_url:
+              "https://www.google.com/maps/search/?api=1&query=Meiji+Shrine+Tokyo",
+          },
+          {
+            time: "Lunch",
+            title: "Afuri ramen (Harajuku)",
+            note: "Yuzu-shio ramen — light and citrusy.",
+          },
+          {
+            time: "Afternoon",
+            title: "Nezu Museum + garden",
+            note: "Beautiful Japanese art collection + a hidden garden.",
+            booking_url:
+              "https://www.google.com/maps/search/?api=1&query=Nezu+Museum+Tokyo",
+          },
+          {
+            time: "Evening",
+            title: "Meguro River cherry blossom walk",
+            note: "Most photogenic blossom corridor in the city; lit up at night.",
+          },
+        ],
+      },
+      {
+        day: 4,
+        date: "Wed · Mar 25",
+        title: "Tsukiji + Roppongi",
+        blocks: [
+          {
+            time: "Morning",
+            title: "Tsukiji Outer Market food tour",
+            note: "Sushi breakfast, tamago, daikon, tea — 3-hour guided walk.",
+            booking_url:
+              "https://www.getyourguide.com/tokyo-l193/tsukiji-tour",
+          },
+          {
+            time: "Afternoon",
+            title: "TeamLab Planets immersive art",
+            note: "Pre-book for a 2pm entry; barefoot through water installations.",
+            booking_url: "https://planets.teamlab.art/tokyo/",
+          },
+          {
+            time: "Evening",
+            title: "Roppongi izakaya crawl",
+            note: "Three small bars within walking distance, hop with locals.",
+          },
+        ],
+      },
+      {
+        day: 5,
+        date: "Thu · Mar 26",
+        title: "Yanaka, last-day souvenirs, depart Fri",
+        blocks: [
+          {
+            time: "Morning",
+            title: "Yanaka cemetery + temple walk",
+            note: "Peaceful, almost rural — old wooden houses + cherry trees.",
+          },
+          {
+            time: "Lunch",
+            title: "Hantei (kushiage)",
+            note: "Deep-fried skewers omakase-style. Reservation recommended.",
+          },
+          {
+            time: "Afternoon",
+            title: "Last souvenirs in Nippori fabric town",
+            note: "Affordable Japanese textiles + handmade goods.",
+          },
+          {
+            time: "Evening",
+            title: "Quiet dinner near hotel + pack",
+            note: "Early flight tomorrow — keep it simple.",
+          },
+        ],
       },
     ],
-    obligations: [
+
+    bookings: [
       {
-        party: "Both",
-        text: "Maintain confidentiality of disclosed information.",
-        clause: "§3",
-        due: "ongoing",
+        id: "b1",
+        category: "Flights",
+        title: "SFO → HND · Mar 22 · direct",
+        price: 1400,
+        currency: "USD",
+        provider: "Skyscanner",
+        booking_url:
+          "https://www.skyscanner.com/transport/flights/sfo/hnd/260322/260327/",
+        estimate: true,
       },
       {
-        party: "Both",
-        text: "Use information solely for evaluation purposes.",
-        clause: "§4",
-        due: "ongoing",
+        id: "b2",
+        category: "Flights",
+        title: "HND → SFO · Mar 27 · direct",
+        price: 1400,
+        currency: "USD",
+        provider: "Skyscanner",
+        booking_url:
+          "https://www.skyscanner.com/transport/flights/hnd/sfo/260327/",
+        estimate: true,
       },
       {
-        party: "Both",
-        text: "Return or destroy materials within 30 days of termination.",
-        clause: "§9",
-        due: "T+30d",
+        id: "b3",
+        category: "Lodging",
+        title: "Shibuya mid-range hotel · 5 nights",
+        price: 1300,
+        currency: "USD",
+        provider: "Booking.com",
+        booking_url:
+          "https://www.booking.com/searchresults.html?ss=Shibuya+Tokyo&checkin=2026-03-22&checkout=2026-03-27&group_adults=2",
+        estimate: true,
       },
       {
-        party: "Acme",
-        text: "Notify Northstar of any subpoena requesting disclosure.",
-        clause: "§7.2",
-        due: "≤5 days",
+        id: "b4",
+        category: "Activity",
+        title: "TeamLab Planets · Mar 25, 14:00",
+        price: 72,
+        currency: "USD",
+        provider: "Official site",
+        booking_url: "https://planets.teamlab.art/tokyo/",
+        estimate: false,
       },
       {
-        party: "Acme",
-        text: "Restrict access to need-to-know personnel.",
-        clause: "§5",
-        due: "ongoing",
+        id: "b5",
+        category: "Activity",
+        title: "Tsukiji morning food tour · Mar 25",
+        price: 190,
+        currency: "USD",
+        provider: "GetYourGuide",
+        booking_url:
+          "https://www.getyourguide.com/tokyo-l193/tsukiji-tour",
+        estimate: true,
       },
       {
-        party: "Northstar",
-        text: "Notify Acme of any subpoena requesting disclosure.",
-        clause: "§7.2",
-        due: "≤5 days",
-      },
-      {
-        party: "Both",
-        text: "No public announcement of the discussions without consent.",
-        clause: "§11",
-        due: "ongoing",
-      },
-      {
-        party: "Acme",
-        text: "Track recipients of confidential information in a log.",
-        clause: "§5.3",
-        due: "ongoing",
+        id: "b6",
+        category: "Transit",
+        title: "Suica IC card preload",
+        price: 80,
+        currency: "USD",
+        provider: "Apple Wallet / JR East",
+        booking_url: "https://www.jreast.co.jp/multi/en/pass/suica.html",
+        estimate: false,
       },
     ],
+
+    budget: [
+      {
+        category: "Flights",
+        item: "Round-trip direct · 2 travelers",
+        amount: 2800,
+        currency: "USD",
+      },
+      {
+        category: "Lodging",
+        item: "Shibuya hotel · 5 nights · cherry blossom premium",
+        amount: 1300,
+        currency: "USD",
+      },
+      {
+        category: "Food",
+        item: "3 meals/day · 2 travelers (mid-range)",
+        amount: 500,
+        currency: "USD",
+      },
+      {
+        category: "Activities",
+        item: "Tours, museums, entry fees",
+        amount: 250,
+        currency: "USD",
+      },
+      {
+        category: "Transit",
+        item: "Suica top-ups, local trains, occasional taxi",
+        amount: 150,
+        currency: "USD",
+      },
+      {
+        category: "Buffer",
+        item: "Souvenirs + incidentals",
+        amount: 200,
+        currency: "USD",
+      },
+    ],
+
     citations: [
-      { id: 1, doc: "Northstar_MutualNDA_v3.pdf", loc: "p.3 §8" },
-      { id: 2, doc: "Acme_NDA_Playbook_v12.md", loc: "PB-NDA-08" },
-      { id: 3, doc: "Northstar_MutualNDA_v3.pdf", loc: "p.5 §12" },
-      { id: 4, doc: "Acme_NDA_Playbook_v12.md", loc: "PB-NDA-12" },
+      {
+        id: 1,
+        doc: "Japan Meteorological Corporation",
+        loc: "Cherry blossom forecast — Mar 2026",
+      },
+      {
+        id: 2,
+        doc: "Booking.com price history",
+        loc: "Tokyo hotels · Mar vs. Apr 2025",
+      },
+      {
+        id: 3,
+        doc: "Skyscanner",
+        loc: "SFO → HND March 2026 fares",
+      },
+      {
+        id: 4,
+        doc: "Tokyo Cheapo neighborhood guide",
+        loc: "Shibuya · Shinjuku · Yanaka comparison",
+      },
     ],
   },
 };

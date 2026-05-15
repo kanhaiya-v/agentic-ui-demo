@@ -1,6 +1,6 @@
 "use client";
 
-// Pillar 1: Contract Agent (formerly "Intent Surface").
+// Pillar 1: Trip Agent (intent surface).
 // A chat thread with the user's prompt + attachments, an agent ack,
 // and a follow-up composer at the bottom of the column.
 
@@ -17,7 +17,7 @@ export function IntentSurface({ intent, status }: IntentSurfaceProps) {
     <div className="col" style={{ position: "relative" }}>
       <div className="pane" style={{ borderBottom: "none" }}>
         <div className="pane-head">
-          <div className="pane-title">Contract Agent</div>
+          <div className="pane-title">Trip Agent</div>
           <div className="pane-meta">run_8c3a · {intent.submittedAt}</div>
         </div>
         <div className="pane-body" style={{ paddingBottom: 0 }}>
@@ -31,22 +31,24 @@ export function IntentSurface({ intent, status }: IntentSurfaceProps) {
               </div>
               <div className="msg-body">
                 {intent.prompt}
-                <div className="attachments">
-                  {intent.attachments.map((a, i) => (
-                    <div className="attachment" key={i}>
-                      <Icon.doc />
-                      <span className="name">{a.name}</span>
-                      <span className="size">{a.size}</span>
-                    </div>
-                  ))}
-                </div>
+                {intent.attachments.length > 0 && (
+                  <div className="attachments">
+                    {intent.attachments.map((a, i) => (
+                      <div className="attachment" key={i}>
+                        <Icon.doc />
+                        <span className="name">{a.name}</span>
+                        <span className="size">{a.size}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="msg agent">
               <div className="msg-meta">
-                <div className="avatar agent">CA</div>
-                <span>Contract Agent</span>
+                <div className="avatar agent">TA</div>
+                <span>Trip Agent</span>
                 <span>·</span>
                 <span>{intent.submittedAt}</span>
               </div>
@@ -56,11 +58,11 @@ export function IntentSurface({ intent, status }: IntentSurfaceProps) {
               >
                 {status === "idle" && "Ready when you are."}
                 {status === "running" &&
-                  "On it. Streaming reasoning to the Reasoning pane and tool calls to the Log."}
+                  "On it. Researching flights, lodging, and things to do — I'll narrate as I go."}
                 {status === "paused" &&
-                  "Paused — I need your input before continuing. See the checkpoint."}
+                  "Paused — I need your input on a tradeoff before continuing. See the checkpoint."}
                 {status === "done" &&
-                  "Finished. Deliverables on the Outcome Canvas in the middle."}
+                  "Trip is ready. Itinerary, bookings, and budget are on the Outcome Canvas."}
               </div>
             </div>
           </div>
@@ -68,7 +70,7 @@ export function IntentSurface({ intent, status }: IntentSurfaceProps) {
         <div className="composer">
           <div className="composer-row">
             <textarea
-              placeholder="Send a follow-up — e.g. 'why did you flag clause 12?'"
+              placeholder="Send a follow-up — e.g. 'can we add a day trip to Kamakura?'"
               defaultValue=""
             />
             <div className="composer-actions">
@@ -76,7 +78,7 @@ export function IntentSurface({ intent, status }: IntentSurfaceProps) {
                 <span className="chip">
                   <Icon.attach /> Attach
                 </span>
-                <span className="chip">Playbook v12</span>
+                <span className="chip">Preferences</span>
               </div>
               <button className="send-btn" disabled>
                 <Icon.send /> Send

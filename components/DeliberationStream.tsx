@@ -5,6 +5,7 @@
 // step. Renders only what the run script provides — no fake placeholders.
 
 import { useEffect, useRef } from "react";
+import { RUN_SCRIPT } from "@/lib/runScript";
 
 export interface DelibStep {
   step: number;
@@ -17,6 +18,14 @@ interface DeliberationStreamProps {
   steps: DelibStep[];
   runStatus: "idle" | "running" | "paused" | "done";
 }
+
+// Total deliberation steps in the current scripted run. Computed once at
+// module load — the run script is static for this demo.
+const TOTAL_STEPS = new Set(
+  RUN_SCRIPT.events
+    .filter((e): e is Extract<typeof RUN_SCRIPT.events[number], { kind: "deliberate" }> => e.kind === "deliberate")
+    .map((e) => e.step)
+).size;
 
 export function DeliberationStream({
   steps,
@@ -33,7 +42,7 @@ export function DeliberationStream({
       <div className="pane-head">
         <div className="pane-title">Agent Reasoning</div>
         <div className="pane-meta">
-          {steps.length > 0 ? `step ${steps.length}/7` : "—"}
+          {steps.length > 0 ? `step ${steps.length}/${TOTAL_STEPS}` : "—"}
         </div>
       </div>
       <div className="pane-body" ref={bodyRef}>

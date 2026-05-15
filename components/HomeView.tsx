@@ -2,8 +2,8 @@
 
 // The home/landing view. Big centered composer with a textarea, file
 // attachments, and a send button. Below that: prompt ideas + recent
-// sessions. On submit, the parent (page.tsx) initiates the FLIP-morph
-// transition into the workspace.
+// sessions, plus a "View all sessions" button. On submit, the parent
+// (page.tsx) initiates the FLIP-morph transition into the workspace.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -20,34 +20,34 @@ interface HomeViewProps {
 
 const PROMPT_IDEAS = [
   {
+    icon: "✿",
+    title: "Plan a 5-day Tokyo trip in cherry blossom season",
+    body: "Food + culture focus, late March dates, mid-range budget.",
+  },
+  {
     icon: "▤",
-    title: "Review an NDA against our playbook",
-    body: "Flag deviations, generate a redline, surface obligations.",
+    title: "Weekend getaway in Lisbon under $1,500",
+    body: "Two travelers, walking-friendly stays, good seafood.",
+  },
+  {
+    icon: "❄",
+    title: "Solo trip to Reykjavik for the Northern Lights",
+    body: "Best aurora dates + day-trip routes from the city.",
   },
   {
     icon: "⇄",
-    title: "Compare two MSA drafts",
-    body: "Diff clause-by-clause and call out material changes.",
-  },
-  {
-    icon: "⊙",
-    title: "Extract obligations from a signed contract",
-    body: "Build a tracker of what we owe and when.",
-  },
-  {
-    icon: "⌕",
-    title: "Find every contract with auto-renewal",
-    body: "Across the repository, with notice windows.",
+    title: "Compare Bali and Costa Rica for a beach week",
+    body: "Same dates, same budget — surface where each wins.",
   },
   {
     icon: "✎",
-    title: "Draft a vendor DPA from a template",
-    body: "Customize using the counterparty's data flows.",
+    title: "Family of four in Mexico City for spring break",
+    body: "Kid-friendly museums, neighborhoods, food spots.",
   },
   {
     icon: "⌃",
-    title: "Summarize a 60-page services agreement",
-    body: "Plain-language brief for the business owner.",
+    title: "Sketch a two-week Patagonia adventure",
+    body: "El Chaltén, Torres del Paine, with rest days.",
   },
 ];
 
@@ -56,35 +56,35 @@ const RECENT_SESSIONS: {
   agent: string;
   when: string;
   status: "done" | "paused" | "failed";
-  deviations: number | null;
+  destination: string;
 }[] = [
   {
-    title: "MSA review — Helio Networks",
-    agent: "contract-reviewer",
+    title: "Weekend in Lisbon",
+    agent: "trip-planner",
     when: "2h ago",
     status: "done",
-    deviations: 2,
+    destination: "Lisbon, Portugal",
   },
   {
-    title: "Q4 renewals tracker",
-    agent: "obligations-extractor",
+    title: "Northern Lights in Reykjavik",
+    agent: "trip-planner",
     when: "yesterday",
     status: "done",
-    deviations: 0,
+    destination: "Reykjavik, Iceland",
   },
   {
-    title: "DPA draft — Globex",
-    agent: "drafting-agent",
+    title: "Bali vs. Costa Rica beach week",
+    agent: "trip-comparator",
     when: "yesterday",
     status: "paused",
-    deviations: null,
+    destination: "Bali · Costa Rica",
   },
   {
-    title: "NDA batch (12 docs)",
-    agent: "contract-reviewer",
+    title: "Patagonia hiking adventure",
+    agent: "trip-planner",
     when: "3d ago",
     status: "done",
-    deviations: 7,
+    destination: "Patagonia, Argentina",
   },
 ];
 
@@ -95,7 +95,7 @@ export function HomeView({
 }: HomeViewProps) {
   const [prompt, setPrompt] = useState("");
   const [files, setFiles] = useState<FileEntry[]>([
-    { name: "Northstar_MutualNDA_v3.pdf", size: "284 KB" },
+    { name: "travel_preferences.md", size: "8 KB" },
   ]);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
@@ -106,7 +106,7 @@ export function HomeView({
   const submit = () => {
     const text =
       prompt.trim() ||
-      "Review the attached NDA against our standard playbook. Flag any deviations, generate a redline, and surface obligations.";
+      "Plan a 5-night trip to Tokyo in late March for two people. Budget around $5,500 total. Food and culture focus, see the cherry blossoms.";
     onSubmit({ prompt: text, files });
   };
 
@@ -129,16 +129,17 @@ export function HomeView({
       <div className="home-inner">
         <div className="home-hello">
           <div className="home-hello-eyebrow mono">
-            Acme Legal · Contract Agent
+            Acme Travel · Trip Agent
           </div>
           <h1 className="home-hello-title">
-            <span>What can I </span>
-            <span className="serif">review</span>
-            <span> for you, Mike?</span>
+            <span>Where shall I </span>
+            <span className="serif">plan</span>
+            <span> a trip for you, Mike?</span>
           </h1>
           <div className="home-hello-sub">
-            Drop a contract or describe what you need. I&apos;ll work through it
-            step by step and pause for your input when it matters.
+            Drop a destination or describe what you have in mind. I&apos;ll
+            research flights, lodging, and things to do — pausing to ask when
+            there&apos;s a real tradeoff.
           </div>
         </div>
 
@@ -147,7 +148,7 @@ export function HomeView({
             <textarea
               ref={taRef}
               className="hero-textarea"
-              placeholder="Ask the contract agent — e.g. 'Review this NDA from Northstar against our playbook and flag deviations…'"
+              placeholder="Ask the trip agent — e.g. 'Plan a 5-day Tokyo trip for two in late March, ~$5,500, food and culture focus…'"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={onKey}
@@ -181,7 +182,7 @@ export function HomeView({
                     setFiles([
                       ...files,
                       {
-                        name: `Document_${files.length + 1}.pdf`,
+                        name: `wishlist_${files.length + 1}.md`,
                         size: "—",
                       },
                     ])
@@ -190,10 +191,10 @@ export function HomeView({
                   <span className="mono">+</span> Attach
                 </button>
                 <button className="hero-chip">
-                  <span className="mono">⌥</span> Playbook v12
+                  <span className="mono">⌥</span> Preferences
                 </button>
                 <button className="hero-chip">
-                  <span className="mono">≡</span> contract-reviewer
+                  <span className="mono">≡</span> trip-planner
                 </button>
               </div>
               <div className="hero-actions-right">
@@ -246,14 +247,7 @@ export function HomeView({
                   <div className="recent-session-main">
                     <div className="recent-session-title">{s.title}</div>
                     <div className="recent-session-meta mono">
-                      {s.agent} · {s.when}
-                      {s.deviations != null && (
-                        <>
-                          {" "}
-                          · {s.deviations} deviation
-                          {s.deviations === 1 ? "" : "s"}
-                        </>
-                      )}
+                      {s.agent} · {s.when} · {s.destination}
                       {s.status === "paused" && <> · awaiting input</>}
                     </div>
                   </div>

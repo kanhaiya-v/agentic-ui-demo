@@ -27,9 +27,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Agentic UI — Contract Review",
+  title: "Agentic UI — Trip Planner",
   description:
-    "Modern agentic UI system: intent surface, streaming deliberation, action log, human checkpoints, and outcome canvas — applied to NDA contract review.",
+    "Modern agentic UI system: intent surface, streaming deliberation, action log, human checkpoints, and outcome canvas — applied to AI trip planning.",
 };
 
 export default function RootLayout({

@@ -31,9 +31,20 @@ const DEFAULT_SESSION_ID = SESSIONS[0]?.id ?? "run_8c3a";
 // surrounding chrome session-specific even though every session shares the
 // one scripted RUN_SCRIPT for playback.
 function intentForSession(session: Session): Intent {
+  const parts: string[] = [`Plan: ${session.title}.`];
+  if (session.destination) parts.push(`Destination: ${session.destination}.`);
+  if (session.nights != null) parts.push(`Length: ${session.nights} nights.`);
+  if (session.travelers != null) {
+    parts.push(
+      `Party: ${session.travelers} traveler${session.travelers === 1 ? "" : "s"}.`
+    );
+  }
+  if (session.budget != null) {
+    parts.push(`Budget: ~$${session.budget.toLocaleString()}.`);
+  }
   return {
     ...RUN_SCRIPT.intent,
-    prompt: `${session.title}. Review against our standard playbook, flag any deviations, and surface obligations.`,
+    prompt: parts.join(" "),
     attachments: RUN_SCRIPT.intent.attachments,
     submittedAt: session.when,
   };

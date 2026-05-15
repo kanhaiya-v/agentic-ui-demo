@@ -89,11 +89,10 @@ export function SessionsSidebar({
                   <div className="sidebar-item-title">{s.title}</div>
                   <div className="sidebar-item-meta mono">
                     {s.agent} · {s.when}
-                    {s.deviations != null && (
+                    {s.nights != null && (
                       <>
                         {" "}
-                        · {s.deviations} deviation
-                        {s.deviations === 1 ? "" : "s"}
+                        · {s.nights} night{s.nights === 1 ? "" : "s"}
                       </>
                     )}
                     {s.status === "paused" && <> · awaiting input</>}

@@ -16,17 +16,14 @@ interface SessionsPageProps {
   leaving: boolean;
 }
 
-function fmtDeviations(s: Session): React.ReactNode {
-  if (s.deviations == null) return <span className="dim">—</span>;
-  if (s.deviations === 0) return "0";
-  return s.deviations;
+function fmtBudget(s: Session): React.ReactNode {
+  if (s.budget == null) return <span className="dim">—</span>;
+  return `$${s.budget.toLocaleString()}`;
 }
 
-function fmtDuration(ms: number | null): string {
-  if (ms == null) return "—";
-  if (ms < 1000) return `${ms} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${Math.round(ms / 1000)}s`;
+function fmtNights(s: Session): React.ReactNode {
+  if (s.nights == null) return <span className="dim">—</span>;
+  return s.nights;
 }
 
 export function SessionsPage({ onOpen, onBack, leaving }: SessionsPageProps) {
@@ -52,15 +49,15 @@ export function SessionsPage({ onOpen, onBack, leaving }: SessionsPageProps) {
     >
       <div className="sessions-inner">
         <div className="sessions-head">
-          <div className="sessions-eyebrow mono">Acme Legal · All sessions</div>
+          <div className="sessions-eyebrow mono">Acme Travel · All sessions</div>
           <h1 className="sessions-title">
             <span>Every </span>
-            <span className="serif">session</span>
-            <span> the agent has run</span>
+            <span className="serif">trip</span>
+            <span> the agent has planned</span>
           </h1>
           <div className="sessions-sub">
-            Browse every run by the contract agent and its siblings. Open one to
-            see the full reasoning, action log, and deliverable.
+            Browse every run by the Trip Agent and its siblings. Open one to
+            see the full reasoning, action log, itinerary, and bookings.
           </div>
         </div>
 
@@ -96,10 +93,10 @@ export function SessionsPage({ onOpen, onBack, leaving }: SessionsPageProps) {
                 <th style={{ width: 18 }} aria-label="Status" />
                 <th>Session</th>
                 <th style={{ width: 170 }}>Agent</th>
-                <th style={{ width: 160 }}>Counterparty</th>
+                <th style={{ width: 180 }}>Destination</th>
                 <th style={{ width: 90 }}>When</th>
-                <th style={{ width: 90, textAlign: "right" }}>Deviations</th>
-                <th style={{ width: 80, textAlign: "right" }}>Duration</th>
+                <th style={{ width: 70, textAlign: "right" }}>Nights</th>
+                <th style={{ width: 90, textAlign: "right" }}>Budget</th>
                 <th style={{ width: 110, textAlign: "right" }} />
               </tr>
             </thead>
@@ -115,14 +112,14 @@ export function SessionsPage({ onOpen, onBack, leaving }: SessionsPageProps) {
                   </td>
                   <td className="mono session-cell-mono">{s.agent}</td>
                   <td className="session-cell-counterparty">
-                    {s.counterparty}
+                    {s.destination}
                   </td>
                   <td className="mono session-cell-mono dim">{s.when}</td>
                   <td className="mono session-cell-mono" style={{ textAlign: "right" }}>
-                    {fmtDeviations(s)}
+                    {fmtNights(s)}
                   </td>
-                  <td className="mono session-cell-mono dim" style={{ textAlign: "right" }}>
-                    {fmtDuration(s.durationMs)}
+                  <td className="mono session-cell-mono" style={{ textAlign: "right" }}>
+                    {fmtBudget(s)}
                   </td>
                   <td style={{ textAlign: "right" }}>
                     <button

@@ -72,24 +72,10 @@ export function CheckpointCard({ checkpoint, onResolve }: CheckpointCardProps) {
       );
     }
 
-    // review
+    // review — generic three-action checkpoint
     return (
       <>
         <p className="checkpoint-desc">{desc}</p>
-        <div
-          style={{
-            background: "var(--bg)",
-            border: "1px solid var(--line-soft)",
-            padding: 10,
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            marginBottom: 12,
-            borderRadius: 4,
-            whiteSpace: "pre-wrap",
-          }}
-        >
-          {"Term: 5 → 3 years\nGoverning Law: California → Delaware\nRemedies: + injunctive relief"}
-        </div>
         <div className="checkpoint-actions">
           <button className="ck-btn primary" onClick={() => onResolve("approve")}>
             Approve as-is

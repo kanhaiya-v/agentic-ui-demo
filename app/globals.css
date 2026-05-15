@@ -1966,3 +1966,257 @@ textarea {
   padding: 10px 14px;
   flex-shrink: 0;
 }
+
+/* ── Outcome: Itinerary ───────────────────────────────────────────────── */
+.itinerary {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.itinerary-day {
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.itinerary-day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+}
+.itinerary-day-num {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 600;
+}
+.itinerary-day-date {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+.itinerary-day-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.itinerary-blocks {
+  display: flex;
+  flex-direction: column;
+}
+.itinerary-block {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px dashed var(--line-softer);
+  align-items: start;
+}
+.itinerary-block:last-child {
+  border-bottom: none;
+}
+.itinerary-block-time {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.itinerary-block-main {
+  min-width: 0;
+}
+.itinerary-block-title {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.itinerary-block-note {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+.itinerary-link {
+  font-size: 11px;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid transparent;
+  align-self: center;
+}
+.itinerary-link:hover {
+  border-bottom-color: var(--accent);
+}
+
+/* ── Outcome: Bookings ────────────────────────────────────────────────── */
+.bookings {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bookings-group {
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.bookings-group-head {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding: 8px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 600;
+}
+.booking-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--line-softer);
+  align-items: center;
+}
+.booking-row:last-child {
+  border-bottom: none;
+}
+.booking-row-main {
+  min-width: 0;
+}
+.booking-row-title {
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.booking-row-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.booking-price {
+  color: var(--ink-2);
+}
+.booking-price.est {
+  color: var(--muted);
+}
+.booking-sep {
+  color: var(--muted-2);
+}
+.booking-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  text-decoration: none;
+  transition: background 120ms, color 120ms;
+}
+.booking-open:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.bookings-foot {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+/* ── Outcome: Budget table ────────────────────────────────────────────── */
+.budget {
+  padding: 18px 22px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+.data-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line-softer);
+  vertical-align: top;
+}
+.data-table tr:hover td {
+  background: var(--bg);
+}
+.budget-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--line-soft);
+  background: var(--paper);
+  color: var(--ink-2);
+}
+.budget-pill.flights {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+.budget-pill.lodging {
+  background: #f1ece1;
+  border-color: #e6dfcd;
+  color: #645b3e;
+}
+.budget-pill.food {
+  background: var(--warn-soft);
+  border-color: var(--warn-soft);
+  color: var(--warn);
+}
+.budget-pill.activities {
+  background: var(--ok-soft);
+  border-color: var(--ok-soft);
+  color: var(--ok);
+}
+.budget-pill.transit {
+  background: #ecedf2;
+  border-color: #dcdee6;
+  color: #44485e;
+}
+.budget-pill.buffer {
+  background: var(--line-softer);
+  border-color: var(--line-soft);
+  color: var(--muted);
+}
+.budget-amount {
+  color: var(--ink);
+  font-weight: 500;
+}
+.budget-total-row td {
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  font-size: 11px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.budget-total-row .budget-amount {
+  font-size: 14px;
+  font-weight: 600;
+}

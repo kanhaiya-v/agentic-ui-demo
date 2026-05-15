@@ -42,12 +42,12 @@ export function Topbar({
           <span>Agentic UI</span>
         </button>
         <div className="crumbs">
-          <span>Acme Legal</span>
+          <span>Acme Travel</span>
           <span className="sep">/</span>
-          <span>Contract Agent</span>
+          <span>Trip Agent</span>
           <span className="sep">/</span>
           <span style={{ color: "var(--ink)" }}>
-            {sessionTitle ?? "NDA Review · Northstar"}
+            {sessionTitle ?? "Tokyo cherry blossom trip"}
           </span>
         </div>
         {onToggleSidebar && (
